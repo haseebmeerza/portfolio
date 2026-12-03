@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#b91c1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mess Control Demo — Haseeb Mirza</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --primary: #b91c1c;
+    --primary-dark: #991b1b;
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --green: #15803d;
+    --orange: #c2410c;
+    --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 122px; padding-top: 54px; }
+  
+  /* Login Screen */
+  #loginScreen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, #991b1b 0%, #b91c1c 100%);
+    z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-box {
+    background: #fff; width: 100%; max-width: 360px; border-radius: 16px;
+    padding: 28px 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center;
+  }
+  .login-logo {
+    width: 84px; height: 84px; border-radius: 50%; object-fit: cover;
+    border: 3px solid #facc15; margin: 0 auto 12px auto; display: block; background: #fff;
+  }
+  .login-title { font-size: 20px; font-weight: 800; color: var(--primary); margin-bottom: 2px; }
+  .login-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+  .login-input {
+    width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 14px; margin-bottom: 12px; outline: none;
+  }
+  .login-input:focus { border-color: var(--primary); }
+  .btn-login {
+    width: 100%; background: var(--primary); color: #fff; border: none;
+    padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .login-err { color: #b91c1c; font-size: 12px; margin-top: 10px; font-weight: 600; display: none; }
+  .login-footer {
+    position: absolute; bottom: 14px; color: rgba(255,255,255,0.85); font-size: 11px; text-align: center;
+  }
+
+  /* Compact Sticky Header */
+  header {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px; z-index: 1000; box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+  .header-brand {
+    display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+  }
+  .header-logo {
+    width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+    background: #fff; border: 1.5px solid #facc15; flex-shrink: 0;
+  }
+  header h1 { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header span { font-size: 10.5px; opacity: 0.92; font-weight: 400; }
+  .header-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  @media (max-width: 430px) { header h1 span { display: none; } }
+  .btn-sync {
+    background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+    padding: 5px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-add {
+    background: #fff; color: var(--primary); border: none;
+    padding: 5px 10px; border-radius: 6px; font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+
+  /* Container */
+  .container { padding: 10px; max-width: 600px; margin: 0 auto; }
+
+  /* Search Bar */
+  .search-box {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 10px; font-size: 14px; background: #fff;
+  }
+
+  /* Client Card */
+  .card {
+    background: var(--card); border-radius: 10px; padding: 12px;
+    margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border-left: 4px solid var(--green); position: relative;
+  }
+  .card.near-expiry { border-left-color: var(--orange); background: #fffbeb; }
+  .card.inactive { border-left-color: #9ca3af; opacity: 0.85; }
+  
+  .card-top { display: flex; gap: 10px; align-items: center; }
+  .avatar {
+    width: 54px; height: 54px; border-radius: 8px; object-fit: cover;
+    background: #e5e7eb; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: bold; color: #6b7280; flex-shrink: 0; border: 1px solid var(--border);
+  }
+  .card-info { flex: 1; min-width: 0; }
+  .card-name { font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .badge {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+  }
+  .badge-active { background: #dcfce7; color: var(--green); }
+  .badge-renew { background: #ffedd5; color: var(--orange); }
+  .badge-cancelled { background: #fee2e2; color: #b91c1c; }
+  .badge-ended { background: #f3f4f6; color: #4b5563; }
+
+  .card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px;
+  }
+  .card-grid div span { color: var(--muted); display: block; font-size: 10px; }
+  .card-actions {
+    display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+  }
+  .btn-sm {
+    flex: 1; padding: 7px 6px; border: none; border-radius: 6px;
+    font-size: 12px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .btn-wa { background: #25D366; color: #fff; }
+  .btn-edit { background: #e5e7eb; color: #1f2937; }
+  .btn-renew { background: var(--orange); color: #fff; }
+
+  /* Collection Summary & Table */
+  .summary-card {
+    background: #fff; border-radius: 10px; padding: 12px 14px;
+    margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .summary-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row span { color: #374151; font-weight: 600; }
+  .summary-row strong { font-size: 15px; font-weight: 800; }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--primary); }
+
+  .month-table {
+    width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 4px;
+  }
+  .month-table th {
+    background: #f9fafb; color: #374151; font-weight: 700; text-align: left;
+    padding: 8px 6px; border-bottom: 2px solid var(--border); font-size: 12px;
+  }
+  .month-table td {
+    padding: 8px 6px; border-bottom: 1px solid var(--border); color: #1f2937;
+  }
+  .month-table tr:last-child td { border-bottom: none; }
+  .num-col { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+  /* Camera & Photo Controls */
+  .photo-btns { display: flex; gap: 8px; margin-top: 4px; }
+  .btn-photo {
+    flex: 1; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;
+    background: #f9fafb; font-size: 12.5px; font-weight: 600; color: #1f2937; cursor: pointer; text-align: center;
+  }
+  .btn-cam { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+  #cameraBox {
+    display: none; margin-top: 8px; background: #000; border-radius: 8px; overflow: hidden; text-align: center; padding-bottom: 8px;
+  }
+  #cameraStream { width: 100%; max-height: 240px; object-fit: cover; display: block; }
+  .cam-controls { display: flex; gap: 8px; justify-content: center; margin-top: 8px; padding: 0 8px; }
+
+  /* Modal */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    z-index: 2000; overflow-y: auto; padding: 15px;
+  }
+  .modal.open { display: block; }
+  .modal-content {
+    background: #fff; border-radius: 12px; padding: 16px; max-width: 500px; margin: 20px auto;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-header h2 { font-size: 17px; }
+  .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; }
+
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 9px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .photo-preview {
+    width: 74px; height: 74px; border-radius: 8px; object-fit: cover;
+    border: 1px dashed #9ca3af; display: block; margin-top: 8px;
+  }
+  .btn-save {
+    width: 100%; background: var(--primary); color: #fff; border: none;
+    padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 700; margin-top: 8px; cursor: pointer;
+  }
+  .btn-del {
+    width: 100%; background: #fee2e2; color: #b91c1c; border: none;
+    padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-top: 8px; cursor: pointer;
+  }
+
+  /* Bottom Navigation & Footer: every tab has its own colour */
+  .bottom-wrapper {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+    background: #fff; border-top: 1px solid var(--border);
+  }
+  .bottom-wrapper { background: #1f2937; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  nav { display: flex; height: 60px; gap: 2px; padding: 0; background: #1f2937; }
+  nav button {
+    flex: 1; border: none; border-radius: 0; font-size: 11px; font-weight: 800;
+    color: #ffffff; background: var(--c); opacity: 0.8;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; cursor: pointer; position: relative;
+  }
+  nav button > span:first-child { font-size: 21px; line-height: 1; }
+  nav button.active { opacity: 1; box-shadow: inset 0 -4px 0 #facc15; filter: brightness(1.1); }
+  #tab-home { --c: #dc2626; }
+  #tab-current { --c: #16a34a; }
+  #tab-renew { --c: #ea580c; }
+  #tab-all { --c: #2563eb; }
+  #tab-pnl { --c: #9333ea; }
+  .nav-badge {
+    position: absolute; top: 3px; right: 14%; background: #dc2626;
+    color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 10px; border: 1.5px solid #fff;
+  }
+  footer {
+    background: #1f2937; color: #d1d5db; text-align: center;
+    font-size: 10px; padding: 4px 8px; letter-spacing: 0.2px;
+  }
+  footer a { color: #93c5fd; text-decoration: none; }
+  footer { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .footer-logo { width: 22px; height: 22px; border-radius: 0; object-fit: cover; flex-shrink: 0; }
+  .login-footer { display: flex; align-items: center; gap: 6px; }
+  .login-footer .footer-logo { width: 26px; height: 26px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 15px; font-size: 14px; }
+
+  /* Home tab */
+  .home-date { display:flex; justify-content:space-between; align-items:baseline; margin:2px 2px 8px; }
+  .home-date b { font-size:15px; color:var(--text); }
+  .home-date span { font-size:12px; color:var(--muted); }
+  .home-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .stat-chip { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 4px; text-align:center; }
+  .stat-chip strong { display:block; font-size:17px; color:var(--primary); }
+  .stat-chip span { font-size:10.5px; color:var(--muted); }
+  .home-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
+  .home-box h3 { font-size:13px; color:var(--primary); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+  .ayat-item { padding:8px 0; }
+  .ayat-ar { font-family:'Amiri','Noto Naskh Arabic','Scheherazade New',serif; font-size:21px; line-height:2; text-align:right; direction:rtl; color:#111827; }
+  .ayat-ur { font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',serif; font-size:15px; line-height:2.2; text-align:right; direction:rtl; color:#374151; margin-top:2px; }
+  .ayat-ref { font-size:10px; color:var(--muted); text-align:center; margin-top:8px; direction:rtl; }
+  .ayat-msg { font-size:12px; color:var(--muted); text-align:center; padding:14px 6px; }
+  .prayer-next { background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:8px 10px; text-align:center; margin-bottom:8px; }
+  .prayer-next b { color:var(--primary); font-size:15px; }
+  .prayer-next div { font-size:12px; color:var(--muted); margin-top:2px; }
+  .prayer-row { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:8px; font-size:14px; border:1px solid transparent; }
+  .prayer-row.done { color:#9ca3af; }
+  .prayer-row.next { background:var(--primary); color:#fff; font-weight:700; border-color:#7f1d1d; box-shadow:0 2px 6px rgba(185,28,28,0.35); }
+  .prayer-tag { font-size:10px; background:#facc15; color:#7f1d1d; border-radius:6px; padding:1px 6px; margin-left:6px; font-weight:800; font-style:normal; }
+  .prayer-row span:last-child { font-variant-numeric:tabular-nums; }
+  .prayer-foot { font-size:10px; color:var(--muted); text-align:center; margin-top:6px; }
+  .btn-refresh { background:none; border:1px solid var(--border); border-radius:6px; font-size:11px; padding:2px 8px; color:var(--muted); cursor:pointer; }
+  .toast { position:fixed; left:12px; right:12px; bottom:70px; background:#111827; color:#fff; padding:10px 12px; border-radius:10px; font-size:13px; text-align:center; z-index:9999; display:none; }
+</style>
+</head>
+<body>
+
+<!-- Login Home Screen -->
+<div id="loginScreen">
+  <div class="login-box">
+    <img alt="Demo Mess logo" class="login-logo">
+    <div class="login-title">Demo Mess &amp; Tiffin Service</div>
+    <div class="login-sub">Sample location • Mess Control<br><b style="color:#b91c1c">DEMO · dummy data · login: demo / demo</b></div>
+    <form onsubmit="handleLogin(event)">
+      <input type="text" id="loginUser" class="login-input" placeholder="Login Name" required autocomplete="off">
+      <input type="password" id="loginPass" class="login-input" placeholder="Password" required>
+      <button type="submit" class="btn-login">Login to App</button>
+      <div id="loginError" class="login-err">Invalid login name or password</div>
+    </form>
+  </div>
+  <div class="login-footer"><img class="footer-logo" alt="HM" src="data:image/jpeg;base64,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"><span>App v1.0 | Dev: Haseeb Mirza +971507256801</span></div>
+</div>
+
+<header>
+  <div class="header-brand">
+    <img alt="Demo Mess logo" class="header-logo">
+    <h1>Demo Mess <span>• Sample location</span></h1>
+  </div>
+  <div class="header-actions">
+    <button class="btn-sync" onclick="loadFromSheet(true)" title="Sync from Google Sheet">🔄 Sync</button>
+    <button class="btn-sync" id="btnSettings" style="display:none;" onclick="openSettingsModal()" title="Settings">⚙️</button>
+    <button class="btn-add" onclick="openModal()">+ New</button>
+    <button class="btn-sync" onclick="logoutApp()" title="Logout">Logout</button>
+  </div>
+</header>
+
+<div class="container">
+  <input type="text" id="searchInput" class="search-box" placeholder="Search name, phone, or location..." oninput="render()">
+  <div id="appContent"></div>
+</div>
+
+<!-- Add/Edit Client Modal -->
+<div id="clientModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="modalTitle">Add Mess Client</h2>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <form id="clientForm" onsubmit="saveClient(event)">
+      <input type="hidden" id="clientId">
+      
+      <div class="form-group">
+        <label>Client Picture (Camera or Gallery)</label>
+        <div class="photo-btns">
+          <button type="button" class="btn-photo btn-cam" onclick="startCamera()">📷 Take Photo (Camera)</button>
+          <button type="button" class="btn-photo" onclick="document.getElementById('photoInput').click()">🖼️ Choose File</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="handlePhoto(event)">
+        <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhoto(event)">
+        
+        <div id="cameraBox">
+          <video id="cameraStream" autoplay playsinline></video>
+          <div class="cam-controls">
+            <button type="button" class="btn-sm btn-wa" onclick="capturePhoto()">📸 Capture</button>
+            <button type="button" class="btn-sm btn-edit" onclick="stopCamera()">Cancel</button>
+          </div>
+        </div>
+        <img id="photoPreview" class="photo-preview" style="display:none;">
+      </div>
+
+      <div class="form-group">
+        <label>Client Name *</label>
+        <input type="text" id="name" required placeholder="Enter full name">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>WhatsApp / Contact *</label>
+          <input type="tel" id="phone" required placeholder="e.g. 971501234567">
+        </div>
+        <div class="form-group">
+          <label>Location / Building *</label>
+          <input type="text" id="location" required placeholder="e.g. Block A, Building 12">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Meal Plan *</label>
+          <select id="mealTime">
+            <option value="1 Time">1 Time</option>
+            <option value="2 Times">2 Times</option>
+            <option value="3 Times">3 Times</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Service Type *</label>
+          <select id="serviceType">
+            <option value="Delivery">Delivery</option>
+            <option value="Table Service">Table Service</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Date *</label>
+          <input type="date" id="startDate" required onchange="autoSetEndDate()">
+        </div>
+        <div class="form-group">
+          <label>End Date (1 Month Auto) *</label>
+          <input type="date" id="endDate" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Total Rate (AED) *</label>
+          <input type="number" id="rate" required step="0.01" placeholder="e.g. 350">
+        </div>
+        <div class="form-group">
+          <label>Amount Paid (AED) *</label>
+          <input type="number" id="paid" required step="0.01" placeholder="e.g. 350">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <select id="paymentMode">
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="Pending">Unpaid / Pending</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status / Renewal</label>
+          <select id="status">
+            <option value="Active">Active (To Do)</option>
+            <option value="Renewed">Renewed</option>
+            <option value="Not Renewed">Not Renewed (Inactive)</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-save">Save Client Details</button>
+      <button type="button" id="deleteBtn" class="btn-del" style="display:none;" onclick="deleteClient()">Delete Client</button>
+    </form>
+  </div>
+</div>
+
+<!-- Google Sheet & Auto-Update Settings Modal -->
+<div id="toast" class="toast"></div>
+<div id="settingsModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Settings & Sync</h2>
+      <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
+    </div>
+    <div class="form-group">
+      <button type="button" class="btn-sm btn-renew" style="width:100%; padding:10px;" onclick="loadFromSheet(true); closeSettingsModal();">🔄 Refresh from Google Sheet</button>
+      <div style="font-size:11px; color:#6b7280; margin-top:6px;">All data is stored in Google Sheet. Nothing is kept on this phone.</div>
+    </div>
+    <div id="sheetAdminBox">
+    <div class="form-group" style="margin-bottom:8px;">
+      <label>Prayer time adjust (minutes, to match mosque timetable)</label>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+        <input type="number" id="off_Fajr" placeholder="Fajr" style="padding:6px;">
+        <input type="number" id="off_Sunrise" placeholder="Sunrise" style="padding:6px;">
+        <input type="number" id="off_Dhuhr" placeholder="Dhuhr" style="padding:6px;">
+        <input type="number" id="off_Asr" placeholder="Asr" style="padding:6px;">
+        <input type="number" id="off_Maghrib" placeholder="Maghrib" style="padding:6px;">
+        <input type="number" id="off_Isha" placeholder="Isha" style="padding:6px;">
+      </div>
+      <button type="button" class="btn-sm btn-wa" style="margin-top:6px;" onclick="savePrayerOffsets()">💾 Save prayer adjust</button>
+    </div>
+    <div id="syncStatusMsg" style="font-size:12px; color:#374151; margin-bottom:10px;"></div>
+    <hr style="border:none; border-top:1px solid #e5e7eb; margin:12px 0;">
+    </div>
+  </div>
+</div>
+
+<div class="bottom-wrapper">
+  <nav>
+    <button id="tab-home" class="active" onclick="switchTab('home')">
+      <span>🏠</span> Home
+    </button>
+    <button id="tab-current" onclick="switchTab('current')">
+      <span>📋</span> Current
+    </button>
+    <button id="tab-renew" onclick="switchTab('renew')">
+      <span>🔔</span> Renew
+      <span id="renewCount" class="nav-badge" style="display:none;">0</span>
+    </button>
+    <button id="tab-all" onclick="switchTab('all')">
+      <span>👥</span> All Clients
+    </button>
+    <button id="tab-pnl" onclick="switchTab('pnl')">
+      <span>💰</span> Collection
+    </button>
+  </nav>
+  <footer>
+    <img class="footer-logo" alt="HM" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUEBAQEAwUEBAQGBQUGCA0ICAcHCBALDAkNExAUExIQEhIUFx0ZFBYcFhISGiMaHB4fISEhFBkkJyQgJh0gISD/2wBDAQUGBggHCA8ICA8gFRIVICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICD/wAARCABwAHADASIAAhEBAxEB/8QAHQAAAgIDAQEBAAAAAAAAAAAABQYDBwIECAEACf/EAEMQAAEDAwICBgYIBAILAAAAAAECAwQABREGEiExBxMiQVFhCBQyQnGRFSNSYnKBobEXM4KyJMEnN0NjZGWSs8LR8P/EABkBAAIDAQAAAAAAAAAAAAAAAAMEAQIFAP/EADERAAECAwUFCQACAwAAAAAAAAEAAgMRIQQSMaHwE0FRseEFIjJhcYGRwdEUM0Ky8f/aAAwDAQACEQMRAD8A5kTUqajTUyEk0VDWSRUia9DZxRG12W4XZ9TUGOXNid7i1EIQ0nvUtR4JT5moLg0TcVIaSZBaSakHtBI4qPId5pnttusvrnqVtgTNaXQDJahbmYbf4nMb1jzG1PnRr6Ru1tyw9q6waTA4GHp+H63JT5KW2FEH4uUq61AGTRr0qckYQTiTrlmlKPYb5KRvjWW4PJ8W4rih8wKzdsl5ipzJs85keLkZaf3FGZN1tbq8zNZa6uKz7xdbYSfgFPEj5VEzc7YhX+D1brWCruUpaJCfklzJ+VU/kROGR/PpTsm8eSXxwVtPBQ5jvFZCnSLMvFwUGIuoNP6vzyhXmP6pKV5JKwkk/BRrVkQdPP3A26azL0Neu6Ld9y4jh+69jcgHuKgR51dtqBo4ayOSq6CRgdcs0sCswOFFLpYLpZZfq1zhrjO4CwDgpWk8loUOC0nxBIrUS0aaDwRMFCLSKFQYNeipVNkd1R441aahKiBk0SisFwgJGaHM86e9B2dV71ExE6xDEdAL8mQ57EdlAytxXkB3d5wO+l40TZtLjuRGNvGSlsuk0yYj94vD64FkhkB+QE5W4sjKWWk+84r5AcTwrduIZkWuO9emV2jT6vrbfYoiwH5wHDrXVn3fF1fDuQO+njUF7s12itX829Len7apUWyWlzspmOjitxzHup4KcPeSlA76p69XSXdbi/OmvrfkPq3OOLGCsjlw5ADkEjgkVmQTEtD5upLLrxO7Ab0067DFFLcdRTZsT6OYS3b7YDwgQstsHzX7zx81n8qEAnZ1ecI7kJ7KR+Q4VHmsxnuFa7IbWCTQk3PLsVkEIHJIFZ9Wg80g1iM+HGsxkc6IqLIo3I2HC0fYWNyfkeFMds1RLjwU2i7x2r5ZuXqFwWVIbHiy7xWwrzBKfEYpdSa3GUgjjQokNrxUK7XEGise1ONW2yLdtqZGp9CNrHrtqlkJn2JSuS0EcEg9y0/Vr5EA1sXrQRhwmbzZpAuVimJ3xpiU7T5oWn3VjkRSXZLpPsN0YuFukdS60CkFSdyChXtNuJ99pXJST8Rg1akPWFutdnS81GUnRd2cMW5Qwreu0Ssc0nvA9pB95GQeIrGimJAf3d+fXnzdYGvFVUz7XVrKDwxWiUZd2eNMGqbc9Z79IgvLS6EEKQ8jih1BGUrT4ggg0tLVlVa8J15ocN6TeJGSVWj2sVYVqRIa0pb7Db1hu4askALcP+yhtqwCfJSwpZ+62KrjC3NrTftuEIT8ScD96sKVIEe/ajlxlbUWmE3Zoh+yV4aJHntDp/Ol7VWTR6/QzIPsjQBideeSt/owiaQ15Mvzd0sjM+1WVUeDaEv7gW2NqyVcCO04rLhPeVUt9PultNaYXp06dtDFuEpMgvdSVdvaUbc5J5ZPzof0FXoQE6j47UuSGCB4AIUB+lF+m9U7ULWnFW6DJmdQJAX1DSnNuerxnAOOVYkIPhdoBl43fWnh/U49odZ78q9VRoPCrq6JtL6dv+iJFxvFljzHkz3GUuOBWQkJQQOBHiaqlOmdTLHZ05dVfCE6f/GukugnTVya6IJyJ1vkwpIuj6g3JZU0op2N4ICgDjnxrR7Wj3LPNjqzGBS1kaNp3wg1v0Zo970g9PacXp6Kq0yrNJkvRju2rcTu2qPHORgd9NHSR0L6elaLmydGWBmBdYOZKEx9xMhCQd7eCTxxxHmMd9B7c4pn0otOb8gosUxPH+uuiociLbLLLvtydDEOGyuQ64r3UJBUT8hRrG9xgMJMzJRHaBEcAF+ciVA4IPDuojFeZbSoujICc8TyppvitIaiuc/UFphXeOzcpK1QbbEjICys4UtAClHgnOVKA2p3AAq5ATBXYbdqJhu82G9NyIxDybY8G3kTl4y02VpCSlK1bc4CgU5AOTT5IISwEiul+h/oh0wro4OpdeWxiS9MHrSG5SikQ44TlO7BGCU9s55Ap8Ko+dd7W3qaTGVboNt0nqBQYbTEYU1mPuWliWUqUpQw4Ack8RuHCrgjdDXSE9b2WZWs5AY1S4mRq+GSMBed56g92QA0QMchzSMCtfSMgxrf0mwrbGYRHiM2eNHQ0gYS239YkAfAftS74e0bdRWuumaVXRLkaRl2q5pxdtJSPU3RzKoq1EIPmELyn8KxSmpXGnq2K+kdZ6Ykvq3DWFldtUw/akoCmd3x6xppXxNV9lQ4LGFDgR4HvqLI6hb7/OOYK6MKg61JC7AgPassrJGQqa1kf1A/5UWMguabur6j2pN5UpR8drSyP1VQfT7yWNX2R5ZwlM1nJ8t4H+dGSwW9PXqKoduHeykjwC21pH6pqI39gn5c/wDimH4PlH+i8OFi8lHc81/aafp2qImnvVzdbkIKXierKt3a24zyHmPnSx0KwTMj344ztfZ/tVWz012wQ2tPlYz1nXkD4dXWJFa2NbzBdv8Aya02OMOyiINVTtaemvTkJaN2pmdo8d//AKq5NG9Jlo1TbVS4UoTI6VlpTqArG4YyOI8xXBPqydudgrp/0fb3bLL0RzlyGkuyfpR8pSrw2N4ofaHZ8Kzwto2ZM0ODaHRnXXBH5sFiR6Xml0QVZRKsclZ+7xXn9qsLp9kwrZ0NrgS3THtk6bGhSn0r2Fppa+KweRwUgkHgRkHAORWOm7w/d/S20pPlFI32aYhATwASN+BTr6Ujav4KOpUcoVcYuAfiqtewCUBg8knaKRDNcrTtKXCLb50W0Xae6kLAlWxSwjrVBAU4G9iymR1fZ3lAwNyfaFYWmyOS7THtU6UtqK3ufbeCkpNvQFArcZcJCewf5kdZSoEbk8TTV0JvQdS3tzSt61DKgT2Eh62vuoRICmkkKWwnf2k4KUrCQrYRnKDiinTTE07pSNF0ra7rJu10khEqa8rY00yhI2tjY37bigB23CtQSngRurQqTJL+a6M6BNc3bpC0RcrveCkmLcVQmBgbuqQ03hSzgblqJKlHAGTwAAFc+elH/rh2/wDKmP7nKtP0RXUp6JrwlSgD9Nu/9pqqp9KRX+mMEcQbVH/ucqWymuOCSoL5Y09oa4tntQdWuISryUYrpHzUr50D1VGTB1tfoSBhDFxktpHgA6oCj8CP19h0FbW+Krhqt14D7qVRmc/NCvlS1qiamfrO+zkHKJFwkupPkXVEUpZ/Gff/AGPVEieHXBI61OJ2us/zG1BaT5g5H6irQdh+u6tvkKIApOpbY3doPgp1ID20eeQ6mq4CcN7aeLLOkydGxJUFYTfNGyBKj+LsRS9xHmELzn7qzVbXOjh6fmYCvBlgdccls9HuundAt3co049d2JbrbnXId6tLYCSACdpHHNSdImv39duWplenH7Su3hxXVuOb1LC9pzjaMABOc1JJvumWNN6yagIaWzdJECTFtr61oIA61TqQUEfyy5jnxHdwqWTrSzW3XSdVsPt3EIhQISY0dzKur9XQ3JSd4PZ2IW14nrCQe+hw7PCdFFpu9734SVnxHhmynRIy0qebedhsPux2gN6+rJCPxEcBTBpvVN401ZjaFaanPpekLeQoBSCrITkAFPHGP1rB+bp+Jp/UGnRcYtwgNuSXrPMiurbkoWoISlC04AcacQlIUFDslJII5E4dR2QdJdnvK7vCMBptCXHkynlZIgBo70ckdsbcpxnOe7NORITIrbjxMILHuYbzStizdJdxsvSba9anRs51NohPRXIgWUntgncpWzs4Cs4Ipo6TPSF/ifoVWmU6OetREhqSZCpgeGEE8NoQOeeeaTNG6ktNlal+vXOI2pVztr4abmvKIaQ28h1Ta+JWpAcGEq3Ak4woClexXK22m6TXnyXretHqhaWMOOx3HAlZAHJQQN3xrmsbCZJgwXFxiO7xxQcwvWHUFLS1rPs7AST44xWymO+3E64R3QwOHWFB2/8AVyphh3ezol6fxPQ0xap7zRWtJSpTBSkpdIA95W847sgVBButvb0xHty7l1MlyLLYK9xU03vdSoIWkD3kpOFjO04yO8QY7tzdV/M12zHHVE8dF/TBcOjDS0u0OaRmTkSJipYf67qUgKSlIHFJ+zzz30D6R9dOdIWr29QuWpduU1EbZVHW71pIQVKznA57gMYoN1tvXBhWtF5juRCtMiceuUVvuEcQARySnsDzJPfRZi42e4XS032UhRcYZUH4hTxU8z/I3EADYobMkfY486GY12t3j0+VcQ50micZ02zV9nadHZ0ZaHJT/h60Qpwj49c8kf01XQKgAFHKu8+Jp2ujMm06SK7gSq66idE54q9rqEklvP4lkrx5CkZRwamyVBd7fGOZKiPQga1KS1EsKVjHfW9brlJsF2j3WCQp1vIU2v2XEEYWhQ7wocK1jJbCAnw5GtZaipROc5q5bfEnYKoN0zCZrii3xUtXG2pQu1zlgtuu5JiqHNteORSc/EfCh1zadt7q2JkRpwq+tQptWUKSQMKBx2knx/Y0Og3RdqcebdaEuDJG2RFUeCx3EeCh3GmCOW41p64Nu3zTG7O9ohMq2KPP8PwPZV5Uv3oZANfvrzRqPFNdEBE1ncCbc0B3pB4Hl5eX/wBzr1UxC2lo9TbSpQwFA5KfmPKiUjTxfiquFikou0BPFTsdJ6xryca9pB8xlPnQTYsAkDcB3p4inGFj8Eu4ObQrfauCG1rUqC09uWVdvhwJ5cPIq+Y8BWXr7IeS6LcySlJTtJ7Jzw7h4Z+flQ0K86zCvOiXAqXiia50Q7SzbUIUlYUOI5Ag45eRH58c1l9IsqACrWy4RzUtR3K8MkY/Px/WtBLThAJTsSeAUvgD8+f5U0xtLCBHbuOqJYskJQ3IL7eZD4/3LBwpX4l7UjzoT3Q2Cp/Vdoc7BS2OE5epamW7ZFZQ22p5bzq9jcZoZ+scUQcJB4feJwATyddE26xyVu3zUEZqPp23uYcW0CDMc91lG7ic4yfAHjQRSmplkZduKHdL6J6zrWmNwXOvLg5KycdYr7xAbbHLNLt+1bIvK2I7DCLfaoaS3DgMqJQwjv4nipR5qUeJPyrOc18clraDl15eqaBbDEzroiOtb99P6km3M8A+4ShHc2gcEpHgAMCk5au1Xy3yrvqLca04MMQ2ho3JR7rxmUM3E99eZryvqKqr3nzqaBOuFonCdapbkV8DBKOSh9lQPBQ8jUFfcaggOEipBIMwmNq8WCfJTKmxZGnLoOU60/ylHxU1kFP9Jx5UT3XSarc2/YtUjuc3BmR+fsKz8c0k4B5isFMtqOSkZ+FLGzj/ABOueaMIp3jXLJO5hvg/X6GvKT/w8krT+W5B/etqPAkqI9X6Pr28ru9YlKbT+e1A/ekRtclngzLkNfgdUn9jWS3ZLww/MkujwW8pQ/U1TYP48/1TtG8OX4rJbfvVqO9UzTeiQRguNkSJhHkfrHM/DbQhV+sFtlLl2uG/qG7KOVXS+DcgK+0ljJ3HwLhPwpMbbQ37CAM+AqUGpbZgPEfrqflQ6Kdw1yyW/cbpcbxcHLhdZr02W4AFOuqycDkkDklI7gMAVrBVRA1kFU4AAJBLkkmZUm6vc1Fur7dUrl//2Q==">
+    <span>App v1.0 | Dev: Haseeb Mirza <a href="tel:+971507256801">+971507256801</a></span>
+  </footer>
+</div>
+
+<script>window.SPICE_CONFIG={SHEET_URL:'demo://local'};</script>
+<script>
+  // Logo (one copy, used on login screen and header)
+  const LOGO_SRC = 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20fill%3D%27%23fff%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2746%27%20fill%3D%27%23b91c1c%27/%3E%3Cpath%20d%3D%27M24%2052h52a26%2024%200%200%201-52%200z%27%20fill%3D%27%23facc15%27/%3E%3Cpath%20d%3D%27M38%2040c0-8%206-8%206-15M52%2040c0-8%206-8%206-15%27%20stroke%3D%27%23fff%27%20stroke-width%3D%274%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E';
+  document.querySelectorAll('.login-logo, .header-logo').forEach(function (im) { im.src = LOGO_SRC; });
+
+  const APP_VERSION = '1.0';
+  const SHEET_URL = ((window.SPICE_CONFIG && window.SPICE_CONFIG.SHEET_URL) || '').trim();
+  let clients = [];
+  let homeData = null;
+  let loadState = SHEET_URL ? 'loading' : 'noconfig';
+  let lastLoad = 0;
+  let currentTab = 'home';
+  let currentPhotoData = '';
+  let activeMediaStream = null;
+
+  // Check Session Login
+  if (localStorage.getItem('demo_mess_logged_in') === 'true') {
+    document.getElementById('loginScreen').style.display = 'none';
+  }
+
+  const ACCOUNTS = { 'demo': { pass: 'demo', role: 'admin' } };
+  function isAdmin() { return localStorage.getItem('demo_mess_role') === 'admin'; }
+  function applyRole() {
+    const adm = isAdmin();
+    const box = document.getElementById('sheetAdminBox');
+    if (box) box.style.display = adm ? 'block' : 'none';
+    const sb = document.getElementById('btnSettings');
+    if (sb) sb.style.display = adm ? 'inline-block' : 'none';
+  }
+  function handleLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById('loginUser').value.trim().toLowerCase();
+    const p = document.getElementById('loginPass').value.trim().toLowerCase();
+    const acc = ACCOUNTS[u];
+    if (acc && acc.pass === p) {
+      localStorage.setItem('demo_mess_logged_in', 'true');
+      localStorage.setItem('demo_mess_role', acc.role);
+      localStorage.setItem('demo_mess_user', u);
+      localStorage.setItem('demo_mess_pass', p);
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('loginError').style.display = 'none';
+      applyRole();
+      startSession();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+    }
+  }
+
+  function logoutApp() {
+    ['demo_mess_logged_in', 'demo_mess_role', 'demo_mess_user', 'demo_mess_pass'].forEach(k => localStorage.removeItem(k));
+    closeSettingsModal();
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+
+  applyRole();
+  const loggedInNow = () => localStorage.getItem('demo_mess_logged_in') === 'true';
+
+  // Android hardware back button: close open popups first, then minimise app
+  (function () {
+    const cap = window.Capacitor;
+    const App = cap && cap.Plugins && cap.Plugins.App;
+    if (!App || !App.addListener) return;
+    App.addListener('backButton', function () {
+      const open = document.querySelector('.modal.open');
+      if (open) {
+        if (open.id === 'settingsModal') closeSettingsModal(); else closeModal();
+      } else if (App.minimizeApp) { App.minimizeApp(); } else { App.exitApp(); }
+    });
+  })();
+
+  // ================= GOOGLE SHEET DATA LAYER (nothing stored on phone) =================
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.style.display = 'block';
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => { t.style.display = 'none'; }, 3500);
+  }
+  async function sheetCall(method, params, body) {
+    // DEMO BACKEND: in-memory dummy data (resets on reload). The real app talks to the client's own Google Sheet.
+    if (!window.__db) {
+      const D = n => { const d = new Date(); d.setDate(d.getDate() + n); return localISO(d); };
+      const C = (i,name,ph,loc,meal,svc,s0,e0,rate,paid,pm,st) => ({ id:'d'+i, name, phone:ph, location:loc, mealTime:meal, serviceType:svc, startDate:D(s0), endDate:D(e0), rate, paid, paymentMode:pm, status:st, photo:'' });
+      window.__db = { clients: [
+        C(1,'Ahmed Khan','0500000001','Block A, Flat 12','2 Times','Delivery',-20,10,450,450,'Cash','Active'),
+        C(2,'Bilal Raza','0500000002','Block B, Flat 3','3 Times','Delivery',-27,3,600,300,'Cash','Active'),
+        C(3,'Sara Ali','0500000003','Office 204','1 Time','Table Service',-10,20,380,380,'Card','Active'),
+        C(4,'Usman Tariq','0500000004','Block C, Flat 7','2 Times','Delivery',-31,-1,500,500,'Cash','Active'),
+        C(5,'Farhan Iqbal','0500000005','Block A, Flat 21','2 Times','Delivery',-35,-5,450,0,'Pending','Active'),
+        C(6,'Zain Malik','0500000006','Shop 5','3 Times','Table Service',-5,25,550,550,'Cash','Active'),
+        C(7,'Hamza Shah','0500000007','Block D, Flat 9','1 Time','Delivery',-30,0,420,420,'Card','Active'),
+        C(8,'Imran Yousuf','0500000008','Block B, Flat 15','2 Times','Delivery',-60,-30,450,450,'Cash','Not Renewed'),
+        C(9,'Adnan Qureshi','0500000009','Office 118','2 Times','Table Service',-15,15,480,200,'Cash','Active'),
+        C(10,'Kashif Mehmood','0500000010','Block C, Flat 2','3 Times','Delivery',-2,28,650,650,'Card','Active')
+      ], offsets: {} };
+    }
+    const db = window.__db; await new Promise(r => setTimeout(r, 250));
+    if (method === 'GET') {
+      if (params.action === 'clients') return { ok:true, clients: JSON.parse(JSON.stringify(db.clients)) };
+      const t = { Fajr:'05:30', Sunrise:'06:52', Dhuhr:'12:06', Asr:'15:08', Maghrib:'17:22', Isha:'18:52' };
+      return { ok:true, home:{ date: localISO(new Date()), offsets: db.offsets,
+        ayat:[{ n:2, ar:'وَالْقُرْآنِ الْحَكِيمِ', ur:'حکمت والے قرآن کی قسم' }],
+        prayer:{ today:t, tomorrow:t, source:'Sample times' } } };
+    }
+    if (body.action === 'upsert') { const i = db.clients.findIndex(x => x.id === body.client.id); if (i >= 0) db.clients[i] = body.client; else db.clients.unshift(body.client); }
+    else if (body.action === 'delete') db.clients = db.clients.filter(x => x.id !== body.id);
+    else if (body.action === 'saveOffsets') db.offsets = body.offsets;
+    return { ok:true };
+  }
+  async function loadFromSheet(showLoading) {
+    if (!SHEET_URL) { loadState = 'noconfig'; render(); return; }
+    if (showLoading) { loadState = 'loading'; render(); }
+    try {
+      const [c, hm] = await Promise.all([sheetCall('GET', { action: 'clients' }), sheetCall('GET', { action: 'home' })]);
+      clients = c.clients || []; homeData = hm.home || null; loadState = 'ok'; lastLoad = Date.now();
+    } catch (err) {
+      if (loadState !== 'ok') loadState = 'error'; else showToast('⚠️ Could not refresh from Google Sheet');
+    }
+    render();
+  }
+  function startSession() { loadFromSheet(true); }
+  function openSettingsModal() {
+    document.getElementById('syncStatusMsg').innerText = loadState === 'ok' ? 'Connected to Google Sheet.' : 'Not connected to Google Sheet.';
+    loadOffsetsToForm();
+    document.getElementById('settingsModal').classList.add('open');
+  }
+  function closeSettingsModal() { document.getElementById('settingsModal').classList.remove('open'); }
+
+  function parseLocalDate(dateStr) {
+    if (!dateStr) return new Date();
+    const parts = dateStr.split('-');
+    return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  }
+
+  function formatDateDDMMYYYY(dateStr) {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function formatDateInput(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function addOneMonth(dateStr) {
+    const d = parseLocalDate(dateStr);
+    const day = d.getDate();
+    d.setMonth(d.getMonth() + 1);
+    if (d.getDate() < day) {
+      d.setDate(0);
+    }
+    return formatDateInput(d);
+  }
+
+  function autoSetEndDate() {
+    const startVal = document.getElementById('startDate').value;
+    if (startVal) {
+      document.getElementById('endDate').value = addOneMonth(startVal);
+    }
+  }
+
+  function getDaysLeft(endDateStr) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const end = parseLocalDate(endDateStr);
+    end.setHours(0, 0, 0, 0);
+    return Math.round((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('searchInput').style.display = (tab === 'pnl' || tab === 'home') ? 'none' : 'block';
+    render();
+  }
+
+  // Live Camera Functions
+  async function startCamera() {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        activeMediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false
+        });
+        const video = document.getElementById('cameraStream');
+        video.srcObject = activeMediaStream;
+        document.getElementById('cameraBox').style.display = 'block';
+      } catch (err) {
+        document.getElementById('nativeCamInput').click();
+      }
+    } else {
+      document.getElementById('nativeCamInput').click();
+    }
+  }
+
+  function stopCamera() {
+    if (activeMediaStream) {
+      activeMediaStream.getTracks().forEach(t => t.stop());
+      activeMediaStream = null;
+    }
+    document.getElementById('cameraBox').style.display = 'none';
+  }
+
+  function capturePhoto() {
+    const video = document.getElementById('cameraStream');
+    if (!video.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    const maxSize = 220;
+    let w = video.videoWidth, h = video.videoHeight;
+    if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
+    else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+    currentPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+    const prev = document.getElementById('photoPreview');
+    prev.src = currentPhotoData;
+    prev.style.display = 'block';
+    stopCamera();
+  }
+
+  function handlePhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxSize = 220;
+        let w = img.width, h = img.height;
+        if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
+        else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        currentPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+        const prev = document.getElementById('photoPreview');
+        prev.src = currentPhotoData;
+        prev.style.display = 'block';
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openModal(id = null) {
+    stopCamera();
+    const form = document.getElementById('clientForm');
+    form.reset();
+    currentPhotoData = '';
+    document.getElementById('photoPreview').style.display = 'none';
+    document.getElementById('deleteBtn').style.display = 'none';
+    document.getElementById('clientId').value = '';
+    document.getElementById('modalTitle').innerText = 'Add Mess Client';
+
+    if (id) {
+      const c = clients.find(x => x.id === id);
+      if (c) {
+        document.getElementById('modalTitle').innerText = 'Edit Client';
+        document.getElementById('clientId').value = c.id;
+        document.getElementById('name').value = c.name;
+        document.getElementById('phone').value = c.phone;
+        document.getElementById('location').value = c.location;
+        document.getElementById('mealTime').value = c.mealTime;
+        document.getElementById('serviceType').value = c.serviceType;
+        document.getElementById('startDate').value = c.startDate;
+        document.getElementById('endDate').value = c.endDate;
+        document.getElementById('rate').value = c.rate;
+        document.getElementById('paid').value = c.paid;
+        document.getElementById('paymentMode').value = c.paymentMode;
+        document.getElementById('status').value = c.status;
+        document.getElementById('deleteBtn').style.display = isAdmin() ? 'block' : 'none';
+        if (c.photo) {
+          currentPhotoData = c.photo;
+          const prev = document.getElementById('photoPreview');
+          prev.src = c.photo;
+          prev.style.display = 'block';
+        }
+      }
+    } else {
+      const todayStr = formatDateInput(new Date());
+      document.getElementById('startDate').value = todayStr;
+      document.getElementById('endDate').value = addOneMonth(todayStr);
+    }
+    document.getElementById('clientModal').classList.add('open');
+  }
+
+  function closeModal() {
+    stopCamera();
+    document.getElementById('clientModal').classList.remove('open');
+  }
+
+  async function saveClient(e) {
+    e.preventDefault();
+    const id = document.getElementById('clientId').value || Date.now().toString();
+    const existing = clients.find(x => x.id === id);
+    const clientObj = {
+      id,
+      name: document.getElementById('name').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      location: document.getElementById('location').value.trim(),
+      mealTime: document.getElementById('mealTime').value,
+      serviceType: document.getElementById('serviceType').value,
+      startDate: document.getElementById('startDate').value,
+      endDate: document.getElementById('endDate').value,
+      rate: parseFloat(document.getElementById('rate').value) || 0,
+      paid: parseFloat(document.getElementById('paid').value) || 0,
+      paymentMode: document.getElementById('paymentMode').value,
+      status: document.getElementById('status').value,
+      photo: currentPhotoData || (existing ? existing.photo : '')
+    };
+    const btn = document.querySelector('#clientForm .btn-save');
+    btn.disabled = true; btn.innerText = 'Saving to Google Sheet…';
+    try {
+      await sheetCall('POST', null, { action: 'upsert', client: clientObj });
+      if (existing) clients[clients.findIndex(x => x.id === id)] = clientObj; else clients.unshift(clientObj);
+      closeModal();
+      render();
+    } catch (err) {
+      alert('Could not save to Google Sheet. Check internet and try again.');
+    } finally {
+      btn.disabled = false; btn.innerText = 'Save Client Details';
+    }
+  }
+
+  async function deleteClient() {
+    if (!isAdmin()) { alert('Only admin can delete clients.'); return; }
+    const id = document.getElementById('clientId').value;
+    if (!confirm('Delete this client permanently?')) return;
+    try {
+      await sheetCall('POST', null, { action: 'delete', id });
+      clients = clients.filter(x => x.id !== id);
+      closeModal();
+      render();
+    } catch (err) {
+      alert('Could not delete from Google Sheet. Check internet and try again.');
+    }
+  }
+
+  function sendWhatsApp(id) {
+    const c = clients.find(x => x.id === id);
+    if (!c) return;
+    let cleanPhone = c.phone.replace(/[^0-9]/g, '');
+    if (cleanPhone.startsWith('05')) cleanPhone = '971' + cleanPhone.substring(1);
+    const bal = c.rate - c.paid;
+    const startFormatted = formatDateDDMMYYYY(c.startDate);
+    const endFormatted = formatDateDDMMYYYY(c.endDate);
+    const msg = `Assalam-o-Alaikum *${c.name}*,
+
+Thank you for choosing *Demo Mess &amp; Tiffin Service*!
+
+✅ *Mess Plan:* ${c.mealTime} (${c.serviceType})
+📅 *Started Date:* ${startFormatted}
+⏳ *Expiry Date:* ${endFormatted}
+💰 *Paid:* AED ${c.paid} (${c.paymentMode})${bal > 0 ? `
+⚠️ *Balance Due:* AED ${bal}` : ''}
+
+Thank you!`;
+    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function formatDaysLeftText(daysLeft) {
+    if (daysLeft < 0) {
+      const overdue = Math.abs(daysLeft);
+      return overdue === 1 ? 'Expired (1-Day Ago)' : `Expired (${overdue}-Days Ago)`;
+    }
+    if (daysLeft === 0) return '0-Days Left (Ends Today)';
+    if (daysLeft === 1) return '1-Day Left';
+    return `${daysLeft}-Days Left`;
+  }
+
+  function renderCard(c, isRenewTab = false) {
+    const daysLeft = getDaysLeft(c.endDate);
+    const bal = c.rate - c.paid;
+    const isActive = (c.status === 'Active' || c.status === 'Renewed');
+    const isNear = isActive && daysLeft <= 1;
+
+    let badgeClass = 'badge-active';
+    let badgeText = formatDaysLeftText(daysLeft);
+    if (!isActive) {
+      badgeClass = c.status === 'Cancelled' ? 'badge-cancelled' : 'badge-ended';
+      badgeText = c.status;
+    } else if (isNear) {
+      badgeClass = 'badge-renew';
+      badgeText = formatDaysLeftText(daysLeft);
+    }
+
+    const avatarHtml = c.photo
+      ? `<img src="${c.photo}" class="avatar">`
+      : `<div class="avatar">${c.name.charAt(0).toUpperCase()}</div>`;
+
+    const startFormatted = formatDateDDMMYYYY(c.startDate);
+    const endFormatted = formatDateDDMMYYYY(c.endDate);
+
+    return `
+      <div class="card ${!isActive ? 'inactive' : (isNear ? 'near-expiry' : '')}">
+        <div class="card-top">
+          ${avatarHtml}
+          <div class="card-info">
+            <div class="card-name">
+              <span>${c.name}</span>
+              <span class="badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="card-sub">📍 ${c.location} • 📞 ${c.phone}</div>
+            <div class="card-sub">🍽️ <b>${c.mealTime}</b> • ${c.serviceType}</div>
+          </div>
+        </div>
+        <div class="card-grid">
+          <div><span>Start -> End Date</span><b>${startFormatted}</b> to <b>${endFormatted}</b></div>
+          <div><span>Paid / Rate (${c.paymentMode})</span><b>AED ${c.paid}</b> / ${c.rate} ${bal > 0 ? `<b style="color:#b91c1c">(Bal: ${bal})</b>` : ''}</div>
+        </div>
+        <div class="card-actions">
+          ${c.paid > 0 ? `<button class="btn-sm btn-wa" onclick="sendWhatsApp('${c.id}')">📲 WhatsApp Receipt</button>` : ''}
+          ${isRenewTab ? `<button class="btn-sm btn-renew" onclick="openModal('${c.id}')">🔄 Renew / Update</button>` : ''}
+          <button class="btn-sm btn-edit" onclick="openModal('${c.id}')">✏️ Edit</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const container = document.getElementById('appContent');
+
+    const renewList = clients.filter(c => (c.status === 'Active' || c.status === 'Renewed') && getDaysLeft(c.endDate) <= 1);
+    const badgeEl = document.getElementById('renewCount');
+    if (renewList.length > 0) {
+      badgeEl.innerText = renewList.length;
+      badgeEl.style.display = 'inline-block';
+    } else {
+      badgeEl.style.display = 'none';
+    }
+
+    if (loadState !== 'ok') {
+      const msgs = { loading: '⏳ Loading data from Google Sheet…', error: '⚠️ Cannot reach Google Sheet. Check internet and try again.', noconfig: '⚙️ Google Sheet link is not set in this app build (config.js).' };
+      container.innerHTML = `<div class="home-box"><div class="ayat-msg">${msgs[loadState]}</div>${loadState === 'error' ? '<button class="btn-save" onclick="loadFromSheet(true)">Retry</button>' : ''}</div>`;
+      return;
+    }
+    if (currentTab === 'home') { renderHome(container); return; }
+
+    if (currentTab === 'pnl') {
+      let totalRate = 0, totalPaid = 0, cashTotal = 0, cardTotal = 0;
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const monthly = Array.from({ length: 12 }, () => ({ cash: 0, card: 0, balance: 0 }));
+
+      clients.forEach(c => {
+        totalRate += c.rate;
+        totalPaid += c.paid;
+        if (c.paymentMode === 'Cash') cashTotal += c.paid;
+        if (c.paymentMode === 'Card') cardTotal += c.paid;
+
+        if (c.startDate) {
+          const d = parseLocalDate(c.startDate);
+          const mIdx = d.getMonth();
+          if (!isNaN(mIdx) && mIdx >= 0 && mIdx < 12) {
+            if (c.paymentMode === 'Cash') monthly[mIdx].cash += c.paid;
+            if (c.paymentMode === 'Card') monthly[mIdx].card += c.paid;
+            const bal = Math.max(0, c.rate - c.paid);
+            monthly[mIdx].balance += bal;
+          }
+        }
+      });
+      const totalBalance = totalRate - totalPaid;
+
+      const monthRowsHtml = monthNames.map((mName, idx) => `
+        <tr>
+          <td><b>${mName}</b></td>
+          <td class="num-col">${monthly[idx].cash.toFixed(2)}</td>
+          <td class="num-col">${monthly[idx].card.toFixed(2)}</td>
+          <td class="num-col ${monthly[idx].balance > 0 ? 'text-red' : ''}">${monthly[idx].balance.toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="summary-card">
+          <div class="summary-row">
+            <span>Cash Collection</span>
+            <strong>AED ${cashTotal.toFixed(2)}</strong>
+          </div>
+          <div class="summary-row">
+            <span>Card Collection</span>
+            <strong>AED ${cardTotal.toFixed(2)}</strong>
+          </div>
+          <div class="summary-row">
+            <span>Total</span>
+            <strong class="text-green">AED ${totalPaid.toFixed(2)}</strong>
+          </div>
+          <div class="summary-row">
+            <span>Balance if any</span>
+            <strong class="text-red">AED ${totalBalance.toFixed(2)}</strong>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <table class="month-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th class="num-col">Cash</th>
+                <th class="num-col">Card</th>
+                <th class="num-col">Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${monthRowsHtml}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:14px; margin-bottom:6px;">Clients with Pending Balance</h3>
+          ${clients.filter(c => (c.rate - c.paid) > 0).map(c => `
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee; font-size:13px;">
+              <span><b>${c.name}</b> (${c.phone})</span>
+              <span class="text-red"><b>AED ${(c.rate - c.paid).toFixed(2)}</b></span>
+            </div>
+          `).join('') || '<p style="font-size:12px; color:#6b7280;">No pending balances!</p>'}
+        </div>
+      `;
+      return;
+    }
+
+    let filtered = clients.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      c.phone.includes(q) ||
+      c.location.toLowerCase().includes(q)
+    );
+
+    if (currentTab === 'current') {
+      filtered = filtered.filter(c => c.status === 'Active' || c.status === 'Renewed');
+    } else if (currentTab === 'renew') {
+      filtered = filtered.filter(c => (c.status === 'Active' || c.status === 'Renewed') && getDaysLeft(c.endDate) <= 1);
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="empty">No clients found in this tab. Tap <b>+ New Client</b> at the top right to add one.</div>`;
+    } else {
+      container.innerHTML = filtered.map(c => renderCard(c, currentTab === 'renew')).join('');
+    }
+  }
+
+  // ================= HOME TAB =================
+  const PRAYERS = [['Fajr','Fajr'],['Sunrise','Sunrise'],['Dhuhr','Dhuhr'],['Asr','Asr'],['Maghrib','Maghrib'],['Isha','Isha']];
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function todayDDMMYYYY() { const d = new Date(); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function toUrduDigits(s) { return String(s).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); }
+
+  function renderHome(container) {
+    document.getElementById('searchInput').style.display = 'none';
+    const active = clients.filter(c => (c.status === 'Active' || c.status === 'Renewed') && getDaysLeft(c.endDate) >= 0).length;
+    const renew = clients.filter(c => (c.status === 'Active' || c.status === 'Renewed') && getDaysLeft(c.endDate) <= 1).length;
+    const bal = clients.reduce((s, c) => s + Math.max(0, (c.rate || 0) - (c.paid || 0)), 0);
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    container.innerHTML = `
+      <div class="home-date"><b>${days[new Date().getDay()]}</b><span>${todayDDMMYYYY()}</span></div>
+      <div class="home-stats">
+        <div class="stat-chip"><strong>${active}</strong><span>Active</span></div>
+        <div class="stat-chip"><strong>${renew}</strong><span>Renew due</span></div>
+        <div class="stat-chip"><strong>${bal.toFixed(0)}</strong><span>Balance AED</span></div>
+      </div>
+      <div class="home-box" id="ayatBox"><h3>📖 Today's Ayat</h3><div class="ayat-msg">Loading…</div></div>
+      <div class="home-box" id="prayerBox"><h3>🕌 Prayer Times · Sample city <button class="btn-refresh" onclick="loadFromSheet(false)">⟳</button></h3><div class="ayat-msg">Loading…</div></div>`;
+    drawAyat();
+    drawPrayer();
+  }
+
+  // ---- Ayat: ONE ayah per day (Surah Yaseen, from verse 1, then daily in order), chosen by the Google Sheet script ----
+  function drawAyat() {
+    const box = document.getElementById('ayatBox');
+    if (!box) return;
+    const ay = homeData && homeData.ayat;
+    if (!ay || !ay.length) { box.innerHTML = '<h3>📖 Today\'s Ayat</h3><div class="ayat-msg">Today\'s ayat is not available yet. Tap Refresh in Settings.</div>'; return; }
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const a = ay[0];
+    box.innerHTML = '<h3>📖 Today\'s Ayat</h3>' +
+      `<div class="ayat-item"><div class="ayat-ar">${esc(a.ar)} \uFD3F${toUrduDigits(a.n)}\uFD3E</div><div class="ayat-ur">${esc(a.ur)}</div></div>` +
+      `<div class="ayat-ref">سورہ يٰس، 36 : ${toUrduDigits(a.n)}</div>`;
+  }
+
+  // ---- Prayer times (demo) ----
+  function loadOffsetsToForm() {
+    const o = (homeData && homeData.offsets) || {};
+    PRAYERS.forEach(([k]) => { const el = document.getElementById('off_' + k); if (el) el.value = o[k] || ''; });
+  }
+  async function savePrayerOffsets() {
+    if (!isAdmin()) return;
+    const o = {};
+    PRAYERS.forEach(([k]) => { o[k] = parseInt(document.getElementById('off_' + k).value, 10) || 0; });
+    try {
+      await sheetCall('POST', null, { action: 'saveOffsets', offsets: o });
+      if (homeData) homeData.offsets = o;
+      document.getElementById('syncStatusMsg').innerText = '✅ Prayer time adjustment saved to Google Sheet.';
+      drawPrayer();
+    } catch (e) { document.getElementById('syncStatusMsg').innerText = '⚠️ Could not save. Check internet.'; }
+  }
+  function timesToDates(day, row) {
+    if (!row) return null;
+    const off = (homeData && homeData.offsets) || {};
+    const out = {};
+    PRAYERS.forEach(([k]) => {
+      const [hh, mm] = String(row[k]).split(':').map(Number);
+      out[k] = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hh, mm + (off[k] || 0), 0);
+    });
+    return out;
+  }
+  function fmt12(d) {
+    let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+    return h + ':' + pad2(d.getMinutes()) + ' ' + ap;
+  }
+  function localISO(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function drawPrayer() {
+    const box = document.getElementById('prayerBox');
+    if (!box) return;
+    const now = new Date();
+    const head = '<h3>🕌 Prayer Times · Sample city <button class="btn-refresh" onclick="loadFromSheet(false)">⟳</button></h3>';
+    const pr = homeData && homeData.prayer;
+    if (homeData && homeData.date !== localISO(now) && Date.now() - lastLoad > 60000) { loadFromSheet(false); }
+    const t = pr && timesToDates(now, pr.today);
+    if (!t) { box.innerHTML = head + '<div class="ayat-msg">Prayer times are not available yet. Tap ⟳ to refresh.</div>'; return; }
+    // The NEXT prayer is highlighted. When a prayer time has passed, the highlight moves to the next one automatically.
+    const order = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    let nextKey = order.find(k => t[k] > now);
+    let nextTime = nextKey ? t[nextKey] : null;
+    let nextLabel = nextKey;
+    let tomorrowNext = false;
+    if (!nextKey) {
+      const tom = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const tt = timesToDates(tom, pr.tomorrow);
+      nextKey = 'Fajr'; tomorrowNext = true; nextLabel = 'Fajr (tomorrow)'; nextTime = tt ? tt.Fajr : null;
+    }
+    let cd = '';
+    if (nextTime) {
+      const mins = Math.max(0, Math.round((nextTime - now) / 60000));
+      cd = (mins >= 60 ? Math.floor(mins / 60) + 'h ' : '') + (mins % 60) + 'm left';
+    }
+    const rows = PRAYERS.map(([k, label]) => {
+      const isNext = (k === nextKey);
+      const cls = isNext ? 'next' : (t[k] <= now ? 'done' : '');
+      const shown = (isNext && tomorrowNext && nextTime) ? nextTime : t[k];
+      const tag = isNext ? '<i class="prayer-tag">' + (tomorrowNext ? 'TOMORROW' : 'NEXT') + '</i>' : '';
+      return `<div class="prayer-row ${cls}"><span>${label}${tag}</span><span>${fmt12(shown)}</span></div>`;
+    }).join('');
+    box.innerHTML = head +
+      `<div class="prayer-next"><b>Next: ${nextLabel}${nextTime ? ' · ' + fmt12(nextTime) : ''}</b><div>${cd}</div></div>` +
+      rows +
+      `<div class="prayer-foot">Source: ${pr.source || 'Khaleej Times'} (demo) · real app updates daily from Google Sheet</div>`;
+  }
+  setInterval(function () { if (currentTab === 'home') drawPrayer(); }, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && loggedInNow() && Date.now() - lastLoad > 20000) loadFromSheet(false);
+  });
+  setInterval(function () {
+    if (!document.hidden && loggedInNow() && Date.now() - lastLoad > 120000) loadFromSheet(false);
+  }, 30000);
+
+  render();
+  if (loggedInNow()) startSession();
+</script>
+</body>
+</html>
