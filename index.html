@@ -2,7 +2,7 @@
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Haseeb Mirza — Google Sheets App Developer, Shop POS Builder &amp; AR Specialist (UAE, Remote)</title>
   <meta name="description" content="Haseeb Mirza builds simple business apps on Google Sheets: shop POS, mess and tiffin subscription manager, attendance planner, investment tracker and Android apps. 17+ years in accounts receivable and credit control. Remote from the UAE."
   >
@@ -40,6 +40,22 @@
     #snd:hover { background:#334155; }
     .feat5 > :last-child { grid-column: span 2; }
     @media (min-width:1024px) { .feat5 { grid-template-columns: repeat(5,minmax(0,1fr)); } .feat5 > :last-child { grid-column: auto; } }
+    /* Mobile layout: compact top bar + fixed bottom tab bar */
+    .mob-wa, .tabbar { display:none; }
+    @media (max-width:767px) {
+      body { padding-bottom: calc(68px + env(safe-area-inset-bottom,0px)); }
+      .side { flex-direction:row !important; align-items:center !important; justify-content:space-between !important; padding:8px 14px !important; padding-top:calc(8px + env(safe-area-inset-top,0px)) !important; position:sticky; top:0; }
+      .side-top { flex:1; min-width:0; }
+      .side-brand { border:0 !important; padding:0 !important; }
+      .side-nav, .side-cta { display:none !important; }
+      .mob-wa { display:inline-flex; align-items:center; gap:6px; background:#10b981; color:#020617; font-weight:700; font-size:12px; padding:8px 12px; border-radius:12px; flex-shrink:0; margin-left:10px; }
+      main { padding-bottom: 8px; }
+      article[id], section[id] { scroll-margin-top: 80px; }
+      .tabbar { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:60; background:rgba(15,23,42,.96); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-top:1px solid #1e293b; padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); }
+      .tab-btn { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px; font-size:11px; font-weight:600; color:#94a3b8; border-radius:12px; border:1px solid transparent; background:transparent; min-height:48px; }
+      .tab-btn svg { width:22px; height:22px; }
+      .tab-btn[aria-current="page"] { color:#60a5fa; background:rgba(37,99,235,.18); border-color:rgba(59,130,246,.3); }
+    }
     @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
   </style>
 </head>
@@ -47,28 +63,37 @@
 
   <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-blue-600 focus:text-white focus:px-3 focus:py-2">Skip to content</a>
 
-  <aside class="w-full md:w-64 bg-slate-900/90 backdrop-blur-md border-b md:border-b-0 md:border-r border-slate-800/80 p-5 flex flex-col justify-between shrink-0 md:sticky md:top-0 md:h-screen z-50">
-    <div class="space-y-6">
-      <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+  <aside class="side w-full md:w-64 bg-slate-900/90 backdrop-blur-md border-b md:border-b-0 md:border-r border-slate-800/80 p-5 flex flex-col justify-between shrink-0 md:sticky md:top-0 md:h-screen z-50">
+    <div class="side-top space-y-6">
+      <div class="side-brand flex items-center gap-3 border-b border-slate-800 pb-4">
         <img src="images/logo.png" alt="Haseeb Mirza logo" width="40" height="40" class="w-10 h-10 rounded-lg object-cover border border-slate-700 shrink-0">
         <div class="overflow-hidden">
           <p class="text-sm font-bold text-white truncate">Haseeb Mirza</p>
           <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Available for remote work</span>
         </div>
       </div>
-      <nav class="space-y-2" aria-label="Main">
+      <nav class="side-nav space-y-2" aria-label="Main">
         <button data-page="overview" class="nav-btn w-full text-left px-3.5 py-2.5 text-xs font-semibold rounded-xl" aria-current="page">Overview &amp; showreel</button>
         <button data-page="showcase" class="nav-btn w-full text-left px-3.5 py-2.5 text-xs font-semibold rounded-xl">Work showcase</button>
         <button data-page="experience" class="nav-btn w-full text-left px-3.5 py-2.5 text-xs font-semibold rounded-xl">CV &amp; experience</button>
         <button data-page="contact" class="nav-btn w-full text-left px-3.5 py-2.5 text-xs font-semibold rounded-xl">Contact</button>
       </nav>
     </div>
-    <div class="space-y-3 border-t border-slate-800 pt-4 mt-6">
+    <div class="side-cta space-y-3 border-t border-slate-800 pt-4 mt-6">
       <a href="https://wa.me/971507256801?text=Hi%20Haseeb%2C%20I%27d%20like%20to%20talk%20about%20a%20business%20app." target="_blank" rel="noopener" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center">Chat on WhatsApp</a>
       <a href="Haseeb-Mirza-CV.pdf" download data-cv class="w-full bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center">Download CV</a>
       <p class="text-[10px] text-slate-500 text-center leading-tight">Remote worldwide<br><span class="text-slate-400">UAE, Pakistan &amp; global clients</span></p>
     </div>
+    <a href="https://wa.me/971507256801?text=Hi%20Haseeb%2C%20I%27d%20like%20to%20talk%20about%20a%20business%20app." target="_blank" rel="noopener" class="mob-wa" aria-label="Chat on WhatsApp">WhatsApp</a>
   </aside>
+
+  <!-- Mobile bottom tab bar (hidden on desktop) -->
+  <nav class="tabbar" aria-label="Mobile">
+    <button data-page="overview" class="tab-btn" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
+    <button data-page="showcase" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Work</button>
+    <button data-page="experience" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h6"/></svg>CV</button>
+    <button data-page="contact" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Contact</button>
+  </nav>
 
   <main id="main" class="flex-1 p-4 md:p-8 max-w-6xl w-full space-y-8">
 
@@ -329,7 +354,7 @@
 
   <script>
     (function () {
-      var navBtns = document.querySelectorAll('.nav-btn');
+      var navBtns = document.querySelectorAll('.nav-btn, .tab-btn');
       function switchPage(id, anchor) {
         var view = document.getElementById('view-' + id);
         if (!view) return;
