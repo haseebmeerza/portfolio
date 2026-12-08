@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+
 Sitemap: https://haseebmeerza.github.io/portfolio/sitemap.xml
