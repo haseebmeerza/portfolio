@@ -108,8 +108,9 @@
               <source src="portfolio-video.mp4" type="video/mp4">
               Your browser can’t play this video. <a href="portfolio-video.mp4">Download the showreel</a>.
             </video>
+            <audio id="bgm" src="media/portfolio-showreel.mp4" loop preload="none"></audio>
           </div>
-          <p class="text-[11px] text-slate-500">30-second showreel of six apps I built. Tap “Tap for sound” to hear the music.</p>
+          <p class="text-[11px] text-slate-500">30-second showreel of six apps I built. Soft background music starts automatically, or on your first tap. Use the speaker button to mute.</p>
         </div>
 
         <div class="lg:col-span-5 space-y-5">
@@ -389,6 +390,7 @@
         document.querySelectorAll('.page-view').forEach(function (el) { el.classList.remove('active'); });
         view.classList.add('active');
         navBtns.forEach(function (b) { if (b.dataset.page === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+        if (typeof bgmSync === 'function') bgmSync(id === 'overview');
         var v = document.getElementById('reel');
         if (v) { if (id === 'overview') { v.play().catch(function () {}); } else { v.pause(); } }
         history.replaceState(null, '', '#' + id);
@@ -401,11 +403,25 @@
       var start = location.hash.replace('#', '');
       if (start && document.getElementById('view-' + start)) switchPage(start);
 
-      var rv = document.getElementById('reel'), sb = document.getElementById('snd');
-      if (rv && sb) {
-        function syncSnd() { var on = !rv.muted && rv.volume > 0; sb.textContent = on ? '🔇 Mute' : '🔊 Tap for sound'; sb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-        sb.addEventListener('click', function () { rv.muted = !rv.muted; if (!rv.muted) { rv.volume = 0.8; rv.play().catch(function () {}); } syncSnd(); });
-        rv.addEventListener('volumechange', syncSnd); syncSnd();
+      var sb = document.getElementById('snd'), au = document.getElementById('bgm');
+      var wantSound = true, onOverview = true, fadeT = null, TARGET = 0.4;
+      function bgmUI() { if (!sb || !au) return; var on = !au.paused; sb.textContent = on ? '🔇 Mute' : '🔊 Tap for sound'; sb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      function bgmTry() {
+        if (!au || !wantSound || !onOverview || document.hidden || !au.paused) return;
+        au.volume = 0;
+        var p = au.play(); if (p && p.catch) p.catch(function () {});
+        clearInterval(fadeT);
+        fadeT = setInterval(function () { var n = Math.min(TARGET, au.volume + 0.04); au.volume = n; if (n >= TARGET) clearInterval(fadeT); }, 150);
+      }
+      function bgmSync(isOverview) { onOverview = isOverview; if (!au) return; if (isOverview) bgmTry(); else au.pause(); }
+      if (au && sb) {
+        ['play', 'pause'].forEach(function (e) { au.addEventListener(e, bgmUI); });
+        sb.addEventListener('click', function () { if (au.paused) { wantSound = true; bgmTry(); } else { wantSound = false; au.pause(); } bgmUI(); });
+        ['pointerdown', 'touchend', 'keydown', 'click'].forEach(function (e) {
+          document.addEventListener(e, function (ev) { if (sb.contains(ev.target)) return; bgmTry(); }, { passive: true });
+        });
+        document.addEventListener('visibilitychange', function () { if (document.hidden) au.pause(); else bgmTry(); });
+        bgmTry(); bgmUI();
       }
 
       fetch('Haseeb-Mirza-CV.pdf', { method: 'HEAD' }).then(function (r) { if (!r.ok) throw 0; })
