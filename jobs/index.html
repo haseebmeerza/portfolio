@@ -23,19 +23,16 @@ input.w100{width:100%;margin:4px 0}a{color:var(--ac)}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--bd);padding:5px 6px;text-align:left}
 </style></head><body><div class="w">
 <h1>Job Desk – Haseeb Mirza</h1>
-<div class="sub">AR/AP · Credit · Reconciliation · Cash flow · Web apps &nbsp;|&nbsp; Same job on later days is merged into one entry · Dates are dd/mm/yyyy</div>
+<div class="sub">UAE jobs and Remote jobs are kept separate · Applied and skipped jobs never come back · Repeats are merged · Dates are dd/mm/yyyy</div>
 
 <details id="set"><summary>Setup (one time)</summary>
-<p class="sub"><b>1. Sheet:</b> paste your Job Search Haseeb link. For live sync set the sheet to Share → Anyone with the link → Viewer, or use Import CSV (Search tab) instead.</p>
+<p class="sub">Paste your <b>Job Search Haseeb</b> Google Sheet link. For live sync set the sheet to <b>Share → Anyone with the link → Viewer</b>, or use Import CSV (Search tab) instead.</p>
 <input id="sheet" class="w100" placeholder="https://docs.google.com/spreadsheets/d/…">
-<p class="sub"><b>2. One-click send with CV attached:</b> paste the Web app URL and secret from the JobDeskSend script (steps are at the top of jobs/JobDeskSend.gs in your repo). Both stay in this browser only.</p>
-<input id="surl" class="w100" placeholder="https://script.google.com/macros/s/…/exec">
-<input id="tok" class="w100" type="password" placeholder="Your secret">
 <div class="row"><button class="p" id="save">Save &amp; sync</button><label>Import CSV <input type="file" id="csv" accept=".csv"></label></div>
 </details>
 
-<details id="ps"><summary>Live platform searches (LinkedIn, Indeed, Bayt, Naukrigulf) – opens in your logged-in browser</summary>
-<p class="sub">LinkedIn and Indeed links are filtered to the last 7 days, newest first; LinkedIn is also filtered to Easy Apply. On Bayt and Naukrigulf, sort by date. Apply with each site's own button, then come back and tick Applied.</p>
+<details id="ps"><summary>Live platform searches (LinkedIn, Indeed, Bayt, Naukrigulf)</summary>
+<p class="sub">Opens in your logged-in browser. LinkedIn and Indeed are filtered to the last 7 days, newest first; LinkedIn also to Easy Apply. On Bayt and Naukrigulf sort by date.</p>
 <div id="pl"></div></details>
 
 <div class="row"><button class="p" id="sync">Sync from sheet</button><button id="next">Open next job in list</button><button id="open">Open sheet</button><button id="exp">Export applied (CSV)</button><span class="sub" id="last"></span></div>
@@ -47,13 +44,12 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px
 <select id="cat"><option value="">All categories</option><option>AR / AP</option><option>Credit</option><option>Reconciliation</option><option>Cash flow</option><option>Web apps</option><option>Finance</option></select>
 <select id="pw"><option value="4">Posted ≤ 4 days</option><option value="7" selected>Posted ≤ 7 days</option><option value="14">Posted ≤ 14 days</option><option value="0">Any date</option></select>
 </div>
-<div class="row"><span class="sub">Email uses:</span><select id="cvsel" title="CV that is attached"></select><select id="cl" title="Email text"></select></div>
 <div id="list"></div>
 <div class="sub" id="foot"></div>
 </div>
 <script>
 const K='hm_jobdesk_v1',$=s=>document.querySelector(s);
-let S={sheet:'',surl:'',tok:'',st:{},jobs:[],cvs:[],cls:[],sync:'',rows:0},VIEW='new',LATEST=0;
+let S={sheet:'',st:{},jobs:[],sync:'',rows:0},VIEW='new',LATEST=0;
 try{Object.assign(S,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -63,20 +59,23 @@ const age=d=>{const n=num(d);if(!n)return null;return Math.floor((Date.now()-new
 const BLOCK=/aal\s*mir|al\s*mir|sweet\s*garden|prime\s*taste|link\s*max/i;
 const CATS=[['AR / AP',/receivable|payable|\bAR\b|\bAP\b|collection|billing|invoic/i],['Credit',/credit/i],['Reconciliation',/reconcil|ledger/i],['Cash flow',/cash\s*flow|treasury/i],['Web apps',/web\s*app|developer|apps\s*script|google\s*sheets|javascript|full.?stack|front.?end|automation/i],['Finance',/account(s|ant|ing)|finance|financial/i]];
 const cat=t=>CATS.filter(x=>x[1].test(t)).map(x=>x[0]);
-const EASY=/linkedin|indeed|bayt|naukri/i;
-const isEasy=j=>/easy/i.test(j.at||'')||EASY.test(j.portal||'');
+const isRemote=j=>/remote|work\s*from\s*home|\bwfh\b|home[- ]?based|virtual/i.test(j.title+' '+j.loc+' '+j.company);
+const isEasy=j=>/easy/i.test(j.at||'')||/linkedin|indeed|bayt|naukri/i.test(j.portal||'');
+// status: your tick in this browser, or a Status column in the sheet (Applied / Skipped)
+const st=j=>{const s=(S.st[j.key]||{}).s;if(s)return s;const x=j.ss||'';return /appl|sent/i.test(x)?'applied':/skip/i.test(x)?'skipped':''};
+const rel=j=>cat(j.title).length>0&&!BLOCK.test(j.company);
 
 function csv(t){const r=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);r.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);r.push(row)}return r}
-
 function build(rows){
   const h=rows[0].map(x=>x.trim().toLowerCase()),m={};let n=0;
   for(const r of rows.slice(1)){
     const g=k=>(r[h.indexOf(k)]||'').trim(),title=g('job title');if(!title)continue;n++;
     const link=g('apply link'),company=g('company'),key=(link||title+'|'+company).toLowerCase().replace(/\/$/,'');
-    const found=g('date found'),pd=g('posted date'),j=m[key]||(m[key]={key,title,company,portal:g('portal'),loc:g('location'),email:'',link,posted:'',found,at:g('apply type')});
+    const found=g('date found'),pd=g('posted date'),j=m[key]||(m[key]={key,title,company,portal:g('portal'),loc:g('location'),email:'',link,posted:'',found,at:g('apply type'),ss:''});
     if(num(found)&&(!num(j.found)||num(found)<num(j.found)))j.found=found;
     if(g('email').includes('@'))j.email=g('email');
     if(pd&&pd!=='N/A')j.posted=pd;
+    if(g('status'))j.ss=g('status');
   }
   return {jobs:Object.values(m),n};
 }
@@ -90,11 +89,8 @@ const gv=(id,tab)=>fetch('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?
 async function pull(){
   const id=sid(S.sheet);if(!id){$('#set').open=true;return note('Add your sheet link in Setup first.')}
   note('Syncing…');
-  try{
-    const b=build(csv(await gv(id,'Search')));merge(b.jobs,b.n);
-    try{const c=csv(await gv(id,'CV'));S.cvs=c.filter(r=>r[0]=='CV Style').map(r=>({n:r[1],l:r[3]}));S.cls=c.filter(r=>r[0]=='Cover Letter').map(r=>({n:r[1],t:r[3]}));save()}catch(e){}
-    render();
-  }catch(e){note('Could not read the sheet. In Google Sheets use Share → Anyone with the link → Viewer, or use Import CSV in Setup.')}
+  try{const b=build(csv(await gv(id,'Search')));merge(b.jobs,b.n);render()}
+  catch(e){note('Could not read the sheet. In Google Sheets use Share → Anyone with the link → Viewer, or use Import CSV in Setup.')}
 }
 const note=t=>{$('#list').innerHTML='<div class="msg">'+esc(t)+'</div>'};
 
@@ -102,65 +98,45 @@ const KW=['accounts receivable','accounts payable','credit controller','credit a
 function links(){
   const e=encodeURIComponent,sl=k=>k.replace(/\s+/g,'-');
   $('#pl').innerHTML='<table><tr><th>Keyword</th><th>LinkedIn (Easy Apply)</th><th>Indeed</th><th>Bayt</th><th>Naukrigulf</th></tr>'+KW.map(k=>`<tr><td>${k}</td>
-  <td><a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=${e(k)}&location=United%20Arab%20Emirates&f_TPR=r604800&f_AL=true&sortBy=DD">Open</a></td>
-  <td><a target="_blank" rel="noopener" href="https://ae.indeed.com/jobs?q=${e(k)}&l=United+Arab+Emirates&fromage=7&sort=date">Open</a></td>
+  <td><a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=${e(k)}&location=United%20Arab%20Emirates&f_TPR=r604800&f_AL=true&sortBy=DD">UAE</a> · <a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=${e(k)}&f_WT=2&f_TPR=r604800&sortBy=DD">Remote</a></td>
+  <td><a target="_blank" rel="noopener" href="https://ae.indeed.com/jobs?q=${e(k)}&l=United+Arab+Emirates&fromage=7&sort=date">UAE</a> · <a target="_blank" rel="noopener" href="https://ae.indeed.com/jobs?q=${e(k+' remote')}&l=remote&fromage=7&sort=date">Remote</a></td>
   <td><a target="_blank" rel="noopener" href="https://www.bayt.com/en/uae/jobs/${sl(k)}-jobs/">Open</a></td>
   <td><a target="_blank" rel="noopener" href="https://www.naukrigulf.com/${sl(k)}-jobs-in-uae">Open</a></td></tr>`).join('')+'</table>';
 }
 
-const DEF='Dear Hiring Manager,\n\nPlease find my CV attached for the [Job Title] position at [Company].\n\nPlease let me know if you need any further information.\n\nKind regards,\nMuhammad Haseeb Mirza';
-const subj=j=>'Application for '+j.title+' – Haseeb Mirza';
-function body(j){const i=+$('#cl').value;return (i>=0&&S.cls[i]?S.cls[i].t:DEF).replace(/\[Job Title\]/g,j.title).replace(/\[Company\]/g,j.company&&j.company!=='N/A'?j.company:'your company')}
-function mail(j){
-  window.open('https://outlook.live.com/mail/0/deeplink/compose?to='+encodeURIComponent(j.email)+'&subject='+encodeURIComponent(subj(j))+'&body='+encodeURIComponent(body(j)),'_blank','noopener');
-  S.st[j.key]=Object.assign(S.st[j.key]||{},{o:1});save();render();
-}
-async function send(j){
-  const cv=$('#cvsel').value;if(!cv)return alert('Sync the sheet first so the CV list loads.');
-  if(!confirm('Send application to '+j.email+'\nJob: '+j.title+'\nCV attached: '+cv+'\n\nSend now?'))return;
-  try{
-    const r=await fetch(S.surl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:S.tok,to:j.email,subject:subj(j),body:body(j),cv,title:j.title,company:j.company})});
-    const d=await r.json();
-    if(d.ok){S.st[j.key]={s:'applied',d:today(),m:'sent with CV'};save();render()}else alert('Not sent: '+(d.error||'unknown error'));
-  }catch(e){alert('Could not confirm. Check the Log tab in your sheet before trying again, so you do not send twice.')}
-}
-function rel(j){return cat(j.title).length>0&&!BLOCK.test(j.company)}
-function pending(j){const s=(S.st[j.key]||{}).s;return !s}
 function view(){
   const q=$('#q').value.toLowerCase(),c=$('#cat').value,p=+$('#pw').value,pl=$('#plat').value;
   return S.jobs.filter(j=>{
-    const s=(S.st[j.key]||{}).s,txt=(j.title+' '+j.company+' '+j.portal).toLowerCase();
+    const s=st(j),txt=(j.title+' '+j.company+' '+j.portal).toLowerCase(),rm=isRemote(j);
     if(q&&!txt.includes(q))return false;if(c&&!cat(j.title).includes(c))return false;if(pl&&j.portal!==pl)return false;
     if(VIEW=='applied')return s=='applied';if(VIEW=='skipped')return s=='skipped';
     if(VIEW=='hidden')return !s&&!rel(j);
     if(s||!rel(j))return false;
     const a=age(j.posted);if(p&&a!==null&&a>p)return false;
+    if(VIEW=='remote')return rm;
+    if(rm)return false;
     if(VIEW=='new')return num(j.found)==LATEST;if(VIEW=='email')return !!j.email;return true;
   }).sort((a,b)=>num(b.found)-num(a.found)||num(b.posted)-num(a.posted));
 }
 function card(j){
-  const s=S.st[j.key]||{},a=age(j.posted),cs=cat(j.title),k=esc(j.key);
-  const mb=j.email?(S.surl&&S.tok?`<button class="p" data-a="send" data-k="${k}">Send CV now</button>`:`<button class="p" data-a="mail" data-k="${k}">Email (Hotmail, attach CV yourself)</button>`):'';
-  const btn=s.s?`<button data-a="undo" data-k="${k}">Undo</button>`:
-   `${mb}<button ${j.email?'':'class="p" '}data-a="open" data-k="${k}">Open &amp; apply</button><button data-a="done" data-k="${k}">Applied ✓</button><button data-a="skip" data-k="${k}">Skip</button>`;
+  const s=S.st[j.key]||{},a=age(j.posted),cs=cat(j.title),k=esc(j.key),sx=st(j);
+  const btn=sx?(S.st[j.key]?`<button data-a="undo" data-k="${k}">Undo</button>`:''):
+   `<button class="p" data-a="open" data-k="${k}">Open &amp; apply</button><button data-a="done" data-k="${k}">Applied ✓</button><button data-a="skip" data-k="${k}">Skip</button>`;
   return `<div class="job"><h3>${esc(j.title)}</h3><div class="meta">${esc(j.company||'N/A')} · ${esc(j.portal)}${j.loc?' · '+esc(j.loc):''} · Posted ${esc(j.posted||'N/A')}${a!==null?' ('+a+'d ago)':''} · First seen ${esc(j.found)}</div>
-  <div style="margin-top:6px">${num(j.found)==LATEST&&pending(j)?'<span class="tag new">NEW</span>':''}${isEasy(j)?'<span class="tag ea">Easy Apply (log in)</span>':''}${cs.map(x=>'<span class="tag">'+x+'</span>').join('')}${j.email?'<span class="tag">'+esc(j.email)+'</span>':''}${s.s=='applied'?'<span class="tag" style="color:var(--ok)">Applied '+esc(s.d)+(s.m?' · '+esc(s.m):'')+'</span>':''}${s.o&&!s.s?'<span class="tag">Opened</span>':''}</div><div class="act">${btn}</div></div>`;
+  <div style="margin-top:6px">${num(j.found)==LATEST&&!sx?'<span class="tag new">NEW</span>':''}${isRemote(j)?'<span class="tag">Remote</span>':''}${isEasy(j)?'<span class="tag ea">Easy Apply (log in)</span>':''}${cs.map(x=>'<span class="tag">'+x+'</span>').join('')}${j.email?'<span class="tag">Email: ask Claude to send CV</span>':''}${sx=='applied'?'<span class="tag" style="color:var(--ok)">Applied '+esc(s.d||'')+'</span>':''}${s.o&&!sx?'<span class="tag">Opened</span>':''}</div><div class="act">${btn}</div></div>`;
 }
 function render(){
   LATEST=Math.max(0,...S.jobs.map(j=>num(j.found)));
-  const P=S.jobs.filter(j=>pending(j)&&rel(j)),ap=S.jobs.filter(j=>(S.st[j.key]||{}).s=='applied'),t=today();
-  const cnt={new:P.filter(j=>num(j.found)==LATEST).length,all:P.length,email:P.filter(j=>j.email).length,applied:ap.length,skipped:S.jobs.filter(j=>(S.st[j.key]||{}).s=='skipped').length,hidden:S.jobs.filter(j=>pending(j)&&!rel(j)).length};
-  $('#stats').innerHTML=[['New (latest run)',cnt.new],['To apply',cnt.all],['With email',cnt.email],['Applied today',ap.filter(j=>S.st[j.key].d==t).length],['Applied total',cnt.applied]].map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('');
-  $('#tabs').innerHTML=[['new','New'],['all','To apply'],['email','Email jobs'],['applied','Applied'],['skipped','Skipped'],['hidden','Not relevant / blocked']].map(x=>`<button class="${VIEW==x[0]?'on':''}" data-v="${x[0]}">${x[1]} (${cnt[x[0]]})</button>`).join('');
-  const cc=$('#cvsel').value;$('#cvsel').innerHTML=S.cvs.length?S.cvs.map(c=>`<option>${esc(c.n)}</option>`).join(''):'<option value="">CV list loads after sync</option>';
-  if(cc)$('#cvsel').value=cc;else{const u=S.cvs.find(c=>/UAE/i.test(c.n));if(u)$('#cvsel').value=u.n}
-  const cur=$('#cl').value;$('#cl').innerHTML='<option value="-1">Email text: simple (default)</option>'+S.cls.map((c,i)=>`<option value="${i}">${esc(c.n)}</option>`).join('');if(cur)$('#cl').value=cur;
-  const pc=$('#plat').value,pf={};S.jobs.forEach(j=>{if(j.portal)pf[j.portal]=(pf[j.portal]||0)+(pending(j)&&rel(j)?1:0)});
+  const P=S.jobs.filter(j=>!st(j)&&rel(j)),U=P.filter(j=>!isRemote(j)),ap=S.jobs.filter(j=>st(j)=='applied'),t=today();
+  const cnt={new:U.filter(j=>num(j.found)==LATEST).length,all:U.length,email:U.filter(j=>j.email).length,remote:P.filter(isRemote).length,applied:ap.length,skipped:S.jobs.filter(j=>st(j)=='skipped').length,hidden:S.jobs.filter(j=>!st(j)&&!rel(j)).length};
+  $('#stats').innerHTML=[['New UAE (latest run)',cnt.new],['UAE to apply',cnt.all],['Remote to apply',cnt.remote],['Applied today',ap.filter(j=>(S.st[j.key]||{}).d==t).length],['Applied total',cnt.applied]].map(x=>`<div class="stat"><b>${x[1]}</b>${x[0]}</div>`).join('');
+  $('#tabs').innerHTML=[['new','New (UAE)'],['all','UAE to apply'],['email','Email jobs'],['remote','Remote jobs'],['applied','Applied'],['skipped','Skipped'],['hidden','Not relevant / blocked']].map(x=>`<button class="${VIEW==x[0]?'on':''}" data-v="${x[0]}">${x[1]} (${cnt[x[0]]})</button>`).join('');
+  const pc=$('#plat').value,pf={};S.jobs.forEach(j=>{if(j.portal)pf[j.portal]=(pf[j.portal]||0)+(!st(j)&&rel(j)?1:0)});
   $('#plat').innerHTML='<option value="">All platforms</option>'+Object.keys(pf).sort((a,b)=>pf[b]-pf[a]).map(p=>`<option value="${esc(p)}">${esc(p)} (${pf[p]})</option>`).join('');$('#plat').value=pc;
   const v=view();
   $('#list').innerHTML=v.length?v.map(card).join(''):'<div class="msg">'+(S.jobs.length?'Nothing here with these filters.':'No jobs loaded yet. Open Setup, add your sheet link and sync, or import the Search tab as CSV.')+'</div>';
   $('#last').textContent=S.sync?'Last sync '+S.sync:'';
-  $('#foot').textContent=S.jobs.length?S.rows+' sheet rows → '+S.jobs.length+' unique jobs (repeats merged). Blocked companies are always hidden. '+(S.surl&&S.tok?'Send CV now attaches the CV chosen above automatically.':'Add the send script in Setup to attach the CV automatically.'):'';
+  $('#foot').textContent=S.jobs.length?S.rows+' sheet rows → '+S.jobs.length+' unique jobs. Applied and skipped jobs are removed from every list. For Email jobs, ask Claude to send your CV from Hotmail.':'';
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -168,8 +144,6 @@ document.addEventListener('click',e=>{
   const k=b.dataset.k,j=S.jobs.find(x=>x.key==k);if(!j)return;
   const a=b.dataset.a;
   if(a=='open'){window.open(j.link,'_blank','noopener');S.st[k]=Object.assign(S.st[k]||{},{o:1})}
-  else if(a=='mail')return mail(j);
-  else if(a=='send')return send(j);
   else if(a=='done')S.st[k]={s:'applied',d:today()};
   else if(a=='skip')S.st[k]={s:'skipped',d:today()};
   else if(a=='undo')delete S.st[k];
@@ -177,14 +151,14 @@ document.addEventListener('click',e=>{
 });
 ['q','cat','pw','plat'].forEach(i=>$('#'+i).addEventListener('input',render));
 $('#sync').onclick=pull;
-$('#next').onclick=()=>{const j=view().find(x=>!(S.st[x.key]||{}).o&&!(S.st[x.key]||{}).s);if(!j)return;window.open(j.link,'_blank','noopener');S.st[j.key]=Object.assign(S.st[j.key]||{},{o:1});save();render()};
-$('#save').onclick=()=>{S.sheet=$('#sheet').value;S.surl=$('#surl').value.trim();S.tok=$('#tok').value;save();pull()};
+$('#next').onclick=()=>{const j=view().find(x=>!(S.st[x.key]||{}).o&&!st(x));if(!j)return;window.open(j.link,'_blank','noopener');S.st[j.key]=Object.assign(S.st[j.key]||{},{o:1});save();render()};
+$('#save').onclick=()=>{S.sheet=$('#sheet').value;save();pull()};
 $('#open').onclick=()=>{const id=sid(S.sheet);if(id)window.open('https://docs.google.com/spreadsheets/d/'+id+'/edit','_blank','noopener');else $('#set').open=true};
 $('#csv').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const b=build(csv(t));merge(b.jobs,b.n);render()})};
 $('#exp').onclick=()=>{
-  const rows=[['Title','Company','Portal','Apply Link','Applied Date']].concat(S.jobs.filter(j=>(S.st[j.key]||{}).s=='applied').map(j=>[j.title,j.company,j.portal,j.link,S.st[j.key].d]));
+  const rows=[['Title','Company','Portal','Apply Link','Applied Date']].concat(S.jobs.filter(j=>st(j)=='applied').map(j=>[j.title,j.company,j.portal,j.link,(S.st[j.key]||{}).d||'']));
   const t=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='applied-jobs.csv';a.click();
 };
-$('#sheet').value=S.sheet;$('#surl').value=S.surl;$('#tok').value=S.tok;links();render();if(sid(S.sheet))pull();
+$('#sheet').value=S.sheet;links();render();if(sid(S.sheet))pull();
 </script></body></html>
